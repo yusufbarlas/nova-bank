@@ -2,13 +2,20 @@
 -- Her sorgu kuralı çiğneyen satırları getirir. Temiz veride sonuç 0 satırdır.
 
 -- G0.1 Yönü, işlem türünün kuralıyla çelişen işlemler
+-- Ters kayıtlar ve ters kaydı yazılmış (düzeltilmiş) kayıtlar sayılmaz.
 SELECT i.islem_id, i.hesap_id, i.islem_turu_kodu, i.yon, it.yon_kurali,
        i.tutar, i.islem_zamani::date AS islem_gunu
 FROM islemler i
 INNER JOIN islem_turleri it
     ON i.islem_turu_kodu = it.islem_turu_kodu
 WHERE it.yon_kurali <> 'ikisi'
-  AND i.yon <> it.yon_kurali;
+  AND i.yon <> it.yon_kurali
+  AND i.ters_kayit_id IS NULL
+  AND NOT EXISTS (
+      SELECT 1
+      FROM islemler t
+      WHERE t.ters_kayit_id = i.islem_id
+  );
 
 -- G0.2 Kontrol grubunda olduğu kampanyadan indirim almış harcamalar
 SELECT kh.harcama_id, kh.kart_id, k.musteri_id, kh.kampanya_id,
@@ -73,11 +80,24 @@ WHERE c.aktivasyon_tarihi IS NULL
    OR (c.kapanis_tarihi IS NOT NULL AND h.harcama_zamani::date > c.kapanis_tarihi);
 
 -- G0.7 Aynı işlemin iki kez girilmesi
-select hesap_id , islem_zamani::date, islem_turu_kodu, yon, tutar,
-count(*) as toplam 
-from islemler
-group by hesap_id, islem_zamani, islem_turu_kodu, yon, tutar
-having count(*) > 1;
+-- Bir satır = hesabı, tam zamanı, türü, yönü ve tutarı aynı olan kayıt grubu.
+-- Ters kayıtlar ve ters kaydı yazılmış (düzeltilmiş) kayıtlar sayılmaz.
+SELECT i.hesap_id,
+       i.islem_zamani::date    AS islem_tarihi,
+       i.islem_turu_kodu,
+       i.yon,
+       i.tutar,
+       count(*)                AS toplam,
+       array_agg(i.islem_id)   AS islem_id_listesi
+FROM islemler i
+WHERE i.ters_kayit_id IS NULL
+  AND NOT EXISTS (
+      SELECT 1
+      FROM islemler t
+      WHERE t.ters_kayit_id = i.islem_id
+  )
+GROUP BY i.hesap_id, i.islem_zamani, i.islem_turu_kodu, i.yon, i.tutar
+HAVING count(*) > 1;
 
 -- G0.8a Banka kartı harcamasının defter kaydı yok ya da kredi kartı harcamasının defter kaydı var
 SELECT h.harcama_id, h.kart_id, c.kart_turu, h.islem_id
@@ -107,9 +127,10 @@ WHERE i.tutar <> h.tutar
    OR i.islem_turu_kodu <> 'KART_HARCAMA';
 
 -- G0.9a Veri dönemi dışında kalan tarih (2024-10-01 ile 2026-09-30 arası)
+-- Düzeltme kayıtlarında (valör dolu) bakılan tarih valördür.
 SELECT 'islemler' AS tablo, count(*) AS satir
 FROM islemler
-WHERE islem_zamani::date NOT BETWEEN '2024-10-01' AND '2026-09-30'
+WHERE COALESCE(valor_tarihi, islem_zamani::date) NOT BETWEEN '2024-10-01' AND '2026-09-30'
 UNION ALL
 SELECT 'kart_harcamalari', count(*)
 FROM kart_harcamalari
@@ -126,3 +147,18 @@ FROM islemler
 GROUP BY islem_turu_kodu
 ORDER BY en_buyuk DESC;
 
+-- G0.10 Kurallara uymayan ters kayıtlar
+-- Bir satır = kurallardan en az birine uymayan bir ters kayıt (iptal ettiği kayıtla yan yana).
+-- Kurallar: aynı hesap, aynı tutar, ters yön, aynı işlem türü; iptal edilen kayıt ters kayıt olamaz.
+SELECT iade.islem_id        AS ters_kayit_id,
+       iade.hesap_id        AS ters_kayit_hesap,
+       asil.islem_id        AS iptal_edilen_islem_id,
+       asil.hesap_id        AS iptal_edilen_hesap
+FROM islemler asil
+INNER JOIN islemler iade
+    ON asil.islem_id = iade.ters_kayit_id
+WHERE asil.hesap_id <> iade.hesap_id
+   OR asil.tutar <> iade.tutar
+   OR asil.yon = iade.yon
+   OR asil.islem_turu_kodu <> iade.islem_turu_kodu
+   OR asil.ters_kayit_id IS NOT NULL;
