@@ -5,6 +5,7 @@
 -- Dönem süreleri farklı olduğu için tutarlar kişi başı günlük; payda gruptaki herkes (harcaması 0 olanlar dahil).
 -- Analize öncesi döneminin ilk günü açık kartı olan müşteriler girer (iki gruba aynı kural).
 -- Banka ve kredi kartı birlikte. İndirim sadece hedef grubun, kampanya dönemi içindeki kampanyalı harcamaları.
+-- Net kazanç = kampanya kategorisindeki ek komisyon - indirim (toplam harcama gürültülü, doğrulama 5).
 
 with donemler as (
     -- her kampanyanın üç dönemi
@@ -63,7 +64,7 @@ musteri_donem as materialized (
         d.gun_sayisi,
         sum(case when h.kategori_kodu = d.kategori_kodu then h.tutar else 0 end) as kategori_harcama,
         coalesce(sum(h.tutar), 0) as toplam_harcama,
-        coalesce(sum(h.uye_isyeri_komisyonu), 0) as toplam_komisyon,
+        sum(case when h.kategori_kodu = d.kategori_kodu then h.uye_isyeri_komisyonu else 0 end) as kategori_komisyon,
         coalesce(sum(case
                          when h.kampanya_id = um.kampanya_id and h.kampanya_donemi_icinde
                          then h.indirim_tutari
@@ -89,7 +90,7 @@ grup_donem as (
         count(*) as kisi_sayisi,
         sum(kategori_harcama) / count(*) / gun_sayisi as gunluk_kategori,
         sum(toplam_harcama) / count(*) / gun_sayisi as gunluk_toplam,
-        sum(toplam_komisyon) / count(*) / gun_sayisi as gunluk_komisyon,
+        sum(kategori_komisyon) / count(*) / gun_sayisi as gunluk_kat_komisyon,
         sum(indirim) as toplam_indirim
     from musteri_donem
     group by kampanya_id, grup, donem, gun_sayisi
@@ -113,10 +114,10 @@ kampanya_ozet as (
         max(case when grup = 'kontrol' and donem = 'oncesi'   then gunluk_toplam end)       as k_once_top,
         max(case when grup = 'kontrol' and donem = 'kampanya' then gunluk_toplam end)       as k_kamp_top,
         max(case when grup = 'kontrol' and donem = 'sonrasi'  then gunluk_toplam end)       as k_sonra_top,
-        max(case when grup = 'hedef'   and donem = 'oncesi'   then gunluk_komisyon end)     as h_once_kom,
-        max(case when grup = 'hedef'   and donem = 'kampanya' then gunluk_komisyon end)     as h_kamp_kom,
-        max(case when grup = 'kontrol' and donem = 'oncesi'   then gunluk_komisyon end)     as k_once_kom,
-        max(case when grup = 'kontrol' and donem = 'kampanya' then gunluk_komisyon end)     as k_kamp_kom,
+        max(case when grup = 'hedef'   and donem = 'oncesi'   then gunluk_kat_komisyon end) as h_once_katkom,
+        max(case when grup = 'hedef'   and donem = 'kampanya' then gunluk_kat_komisyon end) as h_kamp_katkom,
+        max(case when grup = 'kontrol' and donem = 'oncesi'   then gunluk_kat_komisyon end) as k_once_katkom,
+        max(case when grup = 'kontrol' and donem = 'kampanya' then gunluk_kat_komisyon end) as k_kamp_katkom,
         max(case when grup = 'hedef'   and donem = 'kampanya' then toplam_indirim end)      as indirim
     from grup_donem
     group by kampanya_id
@@ -126,18 +127,18 @@ select
     kampanya_gun,
     hedef_kisi,
     kontrol_kisi,
-    -- TL / kişi / gün
+    -- TL / kişi / gün; karar kategori sütunlarına dayanır
     round((h_kamp_kat - h_once_kat) - (k_kamp_kat - k_once_kat), 2) as net_etki_kategori,
+    round((h_sonra_kat - h_once_kat) - (k_sonra_kat - k_once_kat), 2) as one_cekme_kategori,
+    -- toplam ve kaydırma: plasebo testinde kampanya yokken de aynı büyüklükte oynuyor (doğrulama 5), sadece bilgi için
     round((h_kamp_top - h_once_top) - (k_kamp_top - k_once_top), 2) as net_etki_toplam,
     round(((h_kamp_kat - h_once_kat) - (k_kamp_kat - k_once_kat))
         - ((h_kamp_top - h_once_top) - (k_kamp_top - k_once_top)), 2) as kaydirma,
-    round((h_sonra_kat - h_once_kat) - (k_sonra_kat - k_once_kat), 2) as one_cekme_kategori,
-    round((h_sonra_top - h_once_top) - (k_sonra_top - k_once_top), 2) as one_cekme_toplam,
-    -- TL
-    round(((h_kamp_top - h_once_top) - (k_kamp_top - k_once_top)) * kampanya_gun * hedef_kisi, 2) as ek_harcama,
-    round(((h_kamp_kom - h_once_kom) - (k_kamp_kom - k_once_kom)) * kampanya_gun * hedef_kisi, 2) as ek_komisyon,
+    -- TL; kampanya kategorisindeki etki üzerinden
+    round(((h_kamp_kat - h_once_kat) - (k_kamp_kat - k_once_kat)) * kampanya_gun * hedef_kisi, 2) as ek_harcama,
+    round(((h_kamp_katkom - h_once_katkom) - (k_kamp_katkom - k_once_katkom)) * kampanya_gun * hedef_kisi, 2) as ek_komisyon,
     indirim,
-    round(((h_kamp_kom - h_once_kom) - (k_kamp_kom - k_once_kom)) * kampanya_gun * hedef_kisi
+    round(((h_kamp_katkom - h_once_katkom) - (k_kamp_katkom - k_once_katkom)) * kampanya_gun * hedef_kisi
         - indirim, 2) as net_kazanc
 from kampanya_ozet
 order by kampanya_id;
@@ -170,19 +171,19 @@ order by kampanya_id;
 
 -- 2. Altı kampanyanın toplamı (gözlem)
 -- select round(sum(indirim), 2) as toplam_indirim,
---        round(sum(((h_kamp_kom - h_once_kom) - (k_kamp_kom - k_once_kom)) * kampanya_gun * hedef_kisi), 2) as toplam_ek_komisyon,
---        round(sum(((h_kamp_kom - h_once_kom) - (k_kamp_kom - k_once_kom)) * kampanya_gun * hedef_kisi - indirim), 2) as toplam_net_kazanc
+--        round(sum(((h_kamp_katkom - h_once_katkom) - (k_kamp_katkom - k_once_katkom)) * kampanya_gun * hedef_kisi), 2) as toplam_ek_komisyon,
+--        round(sum(((h_kamp_katkom - h_once_katkom) - (k_kamp_katkom - k_once_katkom)) * kampanya_gun * hedef_kisi - indirim), 2) as toplam_net_kazanc
 -- from kampanya_ozet;
--- Sonuç: indirim 56.293,01 TL, ek komisyon 20.614,98 TL, net -35.678,03 TL.
+-- Sonuç: indirim 56.293,01 TL, ek komisyon 16.975,26 TL, net -39.317,75 TL.
 
--- 3. Başabaş indirim oranı (H2)
+-- 3. Başabaş indirim oranı (H2); kampanya kategorisindeki ek harcama ve ek komisyonla
 -- Başabaş = ek komisyon / indirimli harcama x 100. İndirim oranı bunun altındaysa kampanya kâr eder.
 -- select o.kampanya_id,
 --        k.indirim_orani as indirim_yuzde,
 --        round(i.indirimli_harcama, 0) as indirimli_harcama,
---        round(((o.h_kamp_top - o.h_once_top) - (o.k_kamp_top - o.k_once_top)) * o.kampanya_gun * o.hedef_kisi
+--        round(((o.h_kamp_kat - o.h_once_kat) - (o.k_kamp_kat - o.k_once_kat)) * o.kampanya_gun * o.hedef_kisi
 --              / i.indirimli_harcama, 2) as ek_harcama_bolu_indirimli,
---        round(((o.h_kamp_kom - o.h_once_kom) - (o.k_kamp_kom - o.k_once_kom)) * o.kampanya_gun * o.hedef_kisi * 100.0
+--        round(((o.h_kamp_katkom - o.h_once_katkom) - (o.k_kamp_katkom - o.k_once_katkom)) * o.kampanya_gun * o.hedef_kisi * 100.0
 --              / i.indirimli_harcama, 2) as basabas_yuzde
 -- from kampanya_ozet o
 -- inner join v_kampanyalar k
@@ -202,8 +203,8 @@ order by kampanya_id;
 -- ) i
 --     on i.kampanya_id = o.kampanya_id
 -- order by o.kampanya_id;
--- Sonuç (indirim % / başabaş %): K1 0,50 / 0,71 (kâr) · K2 1,00 / -0,19 · K3 2,00 / 1,28 · K4 5,00 / 1,53
--- · K5 1,00 / 0,64 · K6 3,00 / 0,76. Sadece K1'de indirim oranı başabaşın altında.
+-- Sonuç (indirim % / başabaş %): K1 0,50 / 0,30 · K2 1,00 / 0,72 · K3 2,00 / 0,33 · K4 5,00 / 1,00
+-- · K5 1,00 / 0,54 · K6 3,00 / 0,99. Altı kampanyada da indirim oranı başabaşın üstünde.
 
 -- 4. Öne çekme: kampanya dönemindeki ek kategori harcamasının ne kadarı sonraki 30 günde geri gitti (H3)
 -- select kampanya_id,
@@ -214,3 +215,10 @@ order by kampanya_id;
 -- from kampanya_ozet
 -- order by kampanya_id;
 -- Sonuç: K2 %53 ve K4 %54 geri gitti (öne çekme); K1 %8, K5 %18; K3 ve K6'da sonrasında da yüksek kaldı.
+
+-- 5. Plasebo testi: kampanya yokken aynı ölçüm ne veriyor? (toplam ve kaydırma gürültü mü)
+-- donemler'deki altı tarih ifadesini 120 gün geri kaydır:
+--   baslangic - 150 / baslangic - 121 · baslangic - 120 / bitis - 120 · bitis - 119 / bitis - 90
+-- ve ana select'i çalıştır. Kampanya 1 veri başlangıcından önceye düştüğü için çıkmaz.
+-- Sonuç: kampanya yokken net_etki_toplam -82,72 ... +39,74, kaydirma -52,10 ... +89,80; gerçek sonuçla aynı büyüklük,
+-- yani bu iki sütun gürültü. net_etki_kategori -12,35 ... +7,07; elektronikte -64,72 (nadir ve pahalı kategori oynak).
