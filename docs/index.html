@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova Dijital Bank Raporu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+/* VOICE: sakin, gazete grafik masası; önce bulgu, sonra sayı, sonra ne yapalım
+   IDEA: bir bankanın çeyrek sonu yönetim bülteni, beş kısa bölüm
+   PICTURE: her bölümde tek grafik; açılışta ana banka grupları
+   COLOUR and TYPE: beyaz zemin, mürekkep #10131a, prusya mavisi ve karmen; Literata
+   LAYOUT: tek sütun, 1080px, bölümler ince çizgiyle ayrılır */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--soft:light-dark(#5b6170,#a3a9b5);
+--line:light-dark(#e3e5ea,#262b33);--blue:light-dark(#0b4f8a,#5b9bd5);--red:light-dark(#c1121f,#ef5b63);
+--blue2:light-dark(#9dc8f7,#1b4d80);--panel:light-dark(#f5f6f8,#161a21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:0 auto;padding:0 max(5vw,16px)}
+header{padding:clamp(28px,5vw,56px) 0 8px}
+h1{font-weight:600;font-size:clamp(30px,4.6vw,46px);line-height:1.08;margin:0 0 14px;text-wrap:balance}
+h2{font-weight:600;font-size:clamp(23px,3vw,30px);line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px;font-weight:600}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:18px;color:var(--soft);max-width:62ch}
+.kicker{font-size:14px;color:var(--soft);margin-bottom:6px}
+section{border-top:1px solid var(--line);padding:clamp(28px,4vw,48px) 0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:22px 0 8px}
+.kpi{background:var(--bg);padding:14px 16px}
+.kpi b{display:block;font-size:clamp(22px,2.6vw,28px);font-weight:600;line-height:1.15;white-space:nowrap}
+.kpi span{font-size:13.5px;color:var(--soft)}
+.rows{display:grid;gap:10px;margin:14px 0}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 7.5em;gap:12px;align-items:center;font-size:15px}
+.row .bar{height:22px;background:var(--panel);border-radius:2px;position:relative}
+.row .bar i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:0 4px 4px 0}
+.row .bar i.neg{background:var(--red)}
+.row .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.todo{background:var(--panel);padding:14px 18px;margin-top:18px;border-radius:2px}
+.todo h3{margin-top:0}.todo ul{margin:0;padding-left:20px}.todo li{margin:4px 0}
+.fig{position:relative;min-height:300px;margin:10px 0}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin:6px 0}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px}
+.note{font-size:13.5px;color:var(--soft)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;font-size:13.5px;color:var(--soft)}
+tr.hl td{font-weight:600}
+.scroll{overflow-x:auto}
+.heat td{text-align:center;font-size:14px;padding:6px 4px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:3px;white-space:nowrap;display:none;z-index:2}
+.dots .bar{background:none;border-bottom:1px solid var(--line);height:22px}
+.dots .bar b{position:absolute;top:5px;width:12px;height:12px;border-radius:50%;margin-left:-6px}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;font-size:14px;color:var(--soft)}
+a{color:var(--blue)}
+.heat td:first-child{text-align:left}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,8em) minmax(0,1fr) 6.5em;font-size:14px}table{font-size:13px}.heat td{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="kicker">Nova Dijital Bank · Yönetici Raporu · 30 Eylül 2026</div>
+<h1>Müşterilerimizin sadece dörtte biri bizi ana bankası olarak kullanıyor</h1>
+<p class="lead">Beş analizin kısa özeti: kim bizi ana banka olarak kullanıyor, maaşlar nereye gidiyor, rakibe ne ödeniyor, kartla neye harcanıyor ve kampanyalar para kazandırdı mı.</p>
+<div class="kpis" id="kpis"></div>
+<p class="note">Veri sentetiktir: hayali bir banka, yaklaşık 2.000 müşteri, Ekim 2024 – Eylül 2026. Aktif müşteri: son 90 günde kendi başlattığı bir işlem ya da kart harcaması olan açık müşteri.</p>
+</header>
+
+<section id="ana-banka">
+<div class="kicker">1 · Ana banka skoru</div>
+<h2>384 müşteri bizi ana bankası olarak kullanıyor, 617'si neredeyse hiç</h2>
+<p>Son 90 günde beş işarete baktık: maaşı bize mi yatıyor, maaşı başka bankaya kaçıyor mu, otomatik talimatı var mı, kartımızı ayda en az 5 kez kullanıyor mu, uygulamaya ayda en az 8 gün giriyor mu. 4-5 işaret ana, 2-3 ikincil, 0-1 pasif.</p>
+<div class="rows" id="g2rows"></div>
+<h3>En çok eksik olan işaret: otomatik talimat</h3>
+<div class="rows" id="g2eksik"></div>
+<div class="todo"><h3>Ne yapalım</h3><ul>
+<li>Maaşı bize yatan ve skoru 3 olan <b>128</b> müşterinin <b>123</b>'ünde talimat eksik. Bunlara fatura talimatı kampanyası: başarılı olursa ana grup 384'ten 500 civarına çıkar.</li>
+<li>Talimat en geniş fırsat; tanıtım bütün maaşlı müşterilere.</li></ul></div>
+</section>
+
+<section id="maas">
+<div class="kicker">2 · Maaş sızıntısı</div>
+<h2>Her ay maaşlı müşterilerin dörtte biri maaşının yarısından fazlasını üç gün içinde başka bankaya gönderiyor</h2>
+<p>Maaş yattıktan sonraki 3 günde müşterinin başka bankadaki kendi hesabına giden para. Oran yıl boyunca %25 civarında; TL büyüyor ama bunun nedeni maaşların ve müşteri sayısının büyümesi.</p>
+<div class="legend"><span><i style="background:var(--blue)"></i>Sızdıran müşteri oranı</span><span><i style="background:var(--red)"></i>Maaşın giden kısmı (tutar oranı)</span></div>
+<div class="fig" id="g1fig"><svg></svg><div class="tip"></div></div>
+<p class="note">2025'in ilk aylarında maaşlı müşteri az (Ocak'ta 26 kişi), oranlar o yüzden oynak.</p>
+<h3>Son 90 gün: sızıntının en büyük kısmı ikincil müşterilerde</h3>
+<div class="scroll"><table id="g1tab"></table></div>
+<div class="todo"><h3>Ne yapalım</h3><ul>
+<li>İlk hedef: ikincil grupta maaşının yarısından fazlasını gönderen <b>113</b> müşteri. Kaybın %55'i bu kişilerden geliyor.</li>
+<li>FTP kaybı tahmini bir üst sınır: paranın bir ay hesapta kalacağını varsaydık.</li></ul></div>
+</section>
+
+<section id="rakip">
+<div class="kicker">3 · Rakibe giden para</div>
+<h2>424 aktif müşteri, ayda 4,6 milyon TL'yi rakip bankadaki kart ve kredisine ödüyor</h2>
+<p>Son 6 ayda aynı bankaya aynı ürün için en az 3 ödeme yapan ve son iki ayda ödemesi devam eden müşteriler. Bu, aktif müşterilerin %25'i. Kart pazarının yarısına yakını Kuzey Bank'ta.</p>
+<div class="rows" id="g3rows"></div>
+<h3>Ana banka grubuna göre</h3>
+<div class="scroll"><table id="g3tab"></table></div>
+<div class="todo"><h3>Ne yapalım</h3><ul>
+<li>İlk hedef: rakip kartı olan <b>144</b> ikincil müşteri, ayda 1,63 milyon TL. Teklif: kendi kredi kartımız ya da borç transferi; limit için çıkış noktası ortalama aylık ödeme (~11.300 TL).</li>
+<li>Rakip kredisi olan 135 müşteriye borç transferi. Başarıyı rakibe giden ödemenin azalmasıyla, kontrol grubuyla ölçeriz.</li></ul></div>
+</section>
+
+<section id="harcama">
+<div class="kicker">4 · Harcama haritası</div>
+<h2>Her yaş grubu kartla başka şeye harcıyor; seyahat ise herkeste yazın patlıyor</h2>
+<p>Bir yaş grubunun kart harcamasının yüzde kaçı hangi kategoriye gidiyor (2025-2026 aylık ortalama). Renk koyulaştıkça pay büyük.</p>
+<div class="scroll"><table class="heat" id="g4heat"></table></div>
+<h3>Seyahatin kart harcamasındaki payı, ay ay</h3>
+<div class="legend" id="g4leg"></div>
+<div class="fig" id="g4fig"><svg></svg><div class="tip"></div></div>
+<div class="todo"><h3>Ne yapalım</h3><ul>
+<li>Seyahat kampanyaları haziran-ağustosa, bütün yaş gruplarına; 18-25'e yaz dışında seyahat kampanyası yapılmaz.</li>
+<li>Akaryakıt kampanyası 36-50 ve 51+'ya. TL artışı başarı diye okunmaz; pay ya da kişi başı tutara bakılır.</li></ul></div>
+</section>
+
+<section id="kampanya">
+<div class="kicker">5 · Kampanya etkisi</div>
+<h2>Altı kampanyanın hepsi harcamayı artırdı, ama hepsi zarar ettirdi</h2>
+<p>Her kampanyada mesaj gönderilmeyen bir kontrol grubu vardı. Kampanyanın etkisi: hedef grubun artışı eksi kontrol grubunun artışı, kampanyanın kendi kategorisinde. Kazanç: bu ek harcamanın komisyonu eksi verilen indirim.</p>
+<h3>Net kazanç (TL)</h3>
+<div class="rows" id="g5rows"></div>
+<h3>Neden: indirim oranı başabaş oranının üstünde</h3>
+<p>İndirim, kampanyalı harcamanın tamamına veriliyor; komisyon ise sadece ek harcamadan geliyor. Başabaş oranı, indirimin bu ek komisyonu aşmadığı en yüksek oran.</p>
+<div class="legend"><span><i style="background:var(--red);height:10px;width:10px;border-radius:50%"></i>Verilen indirim oranı</span><span><i style="background:var(--blue);height:10px;width:10px;border-radius:50%"></i>Başabaş oranı</span></div>
+<div class="rows dots" id="g5dots"></div>
+<div class="todo"><h3>Ne yapalım</h3><ul>
+<li>Bu oranlarla hiçbir kampanya tekrarlanmaz. Restoran ve akaryakıt kategoriyi büyütüyor; oran başabaşın altına çekilip (restoran ~%1, akaryakıt ~%0,5) daha büyük kontrol grubuyla yeniden denenir.</li>
+<li>%5'lik elektronik bırakılır: artışın yarısı kampanya bitince geri gitti (müşteri alışverişini öne çekti).</li>
+<li>Her kampanyadan önce başabaş oranı hesaplanır.</li></ul></div>
+<p class="note">Toplam kart harcamasına bakan sonuçları kullanmadık: kampanya olmayan bir dönemde aynı ölçüm de benzer büyüklükte farklar verdi. Market kampanyasının kontrol grubu 18 kişi.</p>
+</section>
+
+<footer>
+<p>Veri sentetiktir; gerçek kişi ya da kurumla ilgisi yoktur. Sorgular PostgreSQL'de; temiz katman ve rapor view'ları depoda.</p>
+<p>Kaynak kod: <a href="https://github.com/yusufbarlas/nova-bank">github.com/yusufbarlas/nova-bank</a></p>
+</footer>
+</div>
+
+<script>
+{
+const D = {"ozet": {"acik_musteri": 1888, "aktif_musteri": 1693, "g2_musteri": 1594, "ana_banka_musteri": 384, "ana_banka_payi": 24.09, "maas_musterisi": 621, "sizdiran_musteri": 161, "ftp_kaybi_90_gun_tl": 1112302.1, "rakip_urunlu_musteri": 424, "rakip_aylik_tl": 4627021.08, "kampanya_indirim_tl": 56293.01, "kampanya_net_kazanc_tl": -39317.75}, "g2": [{"ana_banka_grubu": "90 gunu dolmamis", "musteri_sayisi": 294, "pay_yuzde": null}, {"ana_banka_grubu": "ana", "musteri_sayisi": 384, "pay_yuzde": 24.09}, {"ana_banka_grubu": "ikincil", "musteri_sayisi": 593, "pay_yuzde": 37.2}, {"ana_banka_grubu": "pasif", "musteri_sayisi": 617, "pay_yuzde": 38.71}], "g2_eksik": {"maas": 973, "sizinti": 1134, "talimat": 1238, "kart": 521, "uygulama": 700, "maasli_skor3": 128, "maasli_skor3_talimatsiz": 123}, "g1_trend": [{"ay": "2025-01-01", "maasli_musteri": 26, "sizdiran_musteri": 9, "kisi_orani": 34.62, "maas_toplam_tl": 1540700.0, "giden_toplam_tl": 427900.0, "tutar_orani": 27.77, "ftp_kaybi_tl": 17240.8}, {"ay": "2025-02-01", "maasli_musteri": 50, "sizdiran_musteri": 15, "kisi_orani": 30.0, "maas_toplam_tl": 2907100.0, "giden_toplam_tl": 589400.0, "tutar_orani": 20.27, "ftp_kaybi_tl": 23477.77}, {"ay": "2025-03-01", "maasli_musteri": 73, "sizdiran_musteri": 19, "kisi_orani": 26.03, "maas_toplam_tl": 4146000.0, "giden_toplam_tl": 1021000.0, "tutar_orani": 24.63, "ftp_kaybi_tl": 42754.38}, {"ay": "2025-04-01", "maasli_musteri": 98, "sizdiran_musteri": 25, "kisi_orani": 25.51, "maas_toplam_tl": 5316200.0, "giden_toplam_tl": 1235900.0, "tutar_orani": 23.25, "ftp_kaybi_tl": 51186.86}, {"ay": "2025-05-01", "maasli_musteri": 112, "sizdiran_musteri": 30, "kisi_orani": 26.79, "maas_toplam_tl": 5839300.0, "giden_toplam_tl": 1335200.0, "tutar_orani": 22.87, "ftp_kaybi_tl": 54687.57}, {"ay": "2025-06-01", "maasli_musteri": 137, "sizdiran_musteri": 28, "kisi_orani": 20.44, "maas_toplam_tl": 7375600.0, "giden_toplam_tl": 1249900.0, "tutar_orani": 16.95, "ftp_kaybi_tl": 47496.2}, {"ay": "2025-07-01", "maasli_musteri": 167, "sizdiran_musteri": 37, "kisi_orani": 22.16, "maas_toplam_tl": 11003625.0, "giden_toplam_tl": 2232600.0, "tutar_orani": 20.29, "ftp_kaybi_tl": 83815.53}, {"ay": "2025-08-01", "maasli_musteri": 193, "sizdiran_musteri": 45, "kisi_orani": 23.32, "maas_toplam_tl": 12475500.0, "giden_toplam_tl": 2448000.0, "tutar_orani": 19.62, "ftp_kaybi_tl": 90780.0}, {"ay": "2025-09-01", "maasli_musteri": 217, "sizdiran_musteri": 52, "kisi_orani": 23.96, "maas_toplam_tl": 13726750.0, "giden_toplam_tl": 3216300.0, "tutar_orani": 23.43, "ftp_kaybi_tl": 117796.99}, {"ay": "2025-10-01", "maasli_musteri": 256, "sizdiran_musteri": 64, "kisi_orani": 25.0, "maas_toplam_tl": 16029250.0, "giden_toplam_tl": 3491400.0, "tutar_orani": 21.78, "ftp_kaybi_tl": 126272.3}, {"ay": "2025-11-01", "maasli_musteri": 289, "sizdiran_musteri": 68, "kisi_orani": 23.53, "maas_toplam_tl": 18334375.0, "giden_toplam_tl": 4109600.0, "tutar_orani": 22.41, "ftp_kaybi_tl": 146746.97}, {"ay": "2025-12-01", "maasli_musteri": 330, "sizdiran_musteri": 81, "kisi_orani": 24.55, "maas_toplam_tl": 21061125.0, "giden_toplam_tl": 4779900.0, "tutar_orani": 22.7, "ftp_kaybi_tl": 168491.48}, {"ay": "2026-01-01", "maasli_musteri": 372, "sizdiran_musteri": 98, "kisi_orani": 26.34, "maas_toplam_tl": 24039125.0, "giden_toplam_tl": 6088800.0, "tutar_orani": 25.33, "ftp_kaybi_tl": 211839.5}, {"ay": "2026-02-01", "maasli_musteri": 408, "sizdiran_musteri": 104, "kisi_orani": 25.49, "maas_toplam_tl": 26619250.0, "giden_toplam_tl": 6655900.0, "tutar_orani": 25.0, "ftp_kaybi_tl": 228519.23}, {"ay": "2026-03-01", "maasli_musteri": 441, "sizdiran_musteri": 114, "kisi_orani": 25.85, "maas_toplam_tl": 28665250.0, "giden_toplam_tl": 7493100.0, "tutar_orani": 26.14, "ftp_kaybi_tl": 253828.76}, {"ay": "2026-04-01", "maasli_musteri": 486, "sizdiran_musteri": 128, "kisi_orani": 26.34, "maas_toplam_tl": 31463625.0, "giden_toplam_tl": 7911600.0, "tutar_orani": 25.15, "ftp_kaybi_tl": 264379.3}, {"ay": "2026-05-01", "maasli_musteri": 521, "sizdiran_musteri": 143, "kisi_orani": 27.45, "maas_toplam_tl": 33597125.0, "giden_toplam_tl": 8649900.0, "tutar_orani": 25.75, "ftp_kaybi_tl": 285086.29}, {"ay": "2026-06-01", "maasli_musteri": 563, "sizdiran_musteri": 149, "kisi_orani": 26.47, "maas_toplam_tl": 36355500.0, "giden_toplam_tl": 9145700.0, "tutar_orani": 25.16, "ftp_kaybi_tl": 297235.25}, {"ay": "2026-07-01", "maasli_musteri": 606, "sizdiran_musteri": 154, "kisi_orani": 25.41, "maas_toplam_tl": 48748908.0, "giden_toplam_tl": 11869100.0, "tutar_orani": 24.35, "ftp_kaybi_tl": 380305.75}, {"ay": "2026-08-01", "maasli_musteri": 655, "sizdiran_musteri": 173, "kisi_orani": 26.41, "maas_toplam_tl": 52542984.0, "giden_toplam_tl": 13330100.0, "tutar_orani": 25.37, "ftp_kaybi_tl": 421008.99}, {"ay": "2026-09-01", "maasli_musteri": 708, "sizdiran_musteri": 177, "kisi_orani": 25.0, "maas_toplam_tl": 56879004.0, "giden_toplam_tl": 13982000.0, "tutar_orani": 24.58, "ftp_kaybi_tl": 435189.75}], "g1_foto": [{"sizinti_grubu": "%1-49", "ana_banka_grubu": "ana", "musteri_sayisi": 83, "musteri_payi": 13.37, "maas_toplam_tl": 17496492.0, "giden_toplam_tl": 4041500.0, "tutar_orani": 23.1, "ftp_kaybi_tl": 127410.06, "ftp_payi": 11.45}, {"sizinti_grubu": "%1-49", "ana_banka_grubu": "ikincil", "musteri_sayisi": 54, "musteri_payi": 8.7, "maas_toplam_tl": 12895428.0, "giden_toplam_tl": 3230700.0, "tutar_orani": 25.05, "ftp_kaybi_tl": 101902.9, "ftp_payi": 9.16}, {"sizinti_grubu": "%50+", "ana_banka_grubu": "ana", "musteri_sayisi": 35, "musteri_payi": 5.64, "maas_toplam_tl": 7749144.0, "giden_toplam_tl": 6505200.0, "tutar_orani": 83.95, "ftp_kaybi_tl": 205269.82, "ftp_payi": 18.45}, {"sizinti_grubu": "%50+", "ana_banka_grubu": "ikincil", "musteri_sayisi": 113, "musteri_payi": 18.2, "maas_toplam_tl": 24639264.0, "giden_toplam_tl": 19518400.0, "tutar_orani": 79.22, "ftp_kaybi_tl": 615669.82, "ftp_payi": 55.35}, {"sizinti_grubu": "%50+", "ana_banka_grubu": "pasif", "musteri_sayisi": 13, "musteri_payi": 2.09, "maas_toplam_tl": 2676960.0, "giden_toplam_tl": 1968800.0, "tutar_orani": 73.55, "ftp_kaybi_tl": 62049.5, "ftp_payi": 5.58}, {"sizinti_grubu": "yok", "ana_banka_grubu": "ana", "musteri_sayisi": 266, "musteri_payi": 42.83, "maas_toplam_tl": 60681036.0, "giden_toplam_tl": 0.0, "tutar_orani": 0.0, "ftp_kaybi_tl": 0.0, "ftp_payi": 0.0}, {"sizinti_grubu": "yok", "ana_banka_grubu": "ikincil", "musteri_sayisi": 57, "musteri_payi": 9.18, "maas_toplam_tl": 12529296.0, "giden_toplam_tl": 0.0, "tutar_orani": 0.0, "ftp_kaybi_tl": 0.0, "ftp_payi": 0.0}], "g3_banka": [{"banka_kodu": "B02", "banka_adi": "Kuzey Bank", "urun_turu": "KART_BORCU_DIS", "urun_sayisi": 183, "musteri_sayisi": 183, "aylik_tl": 2048024.03, "tl_payi": 44.26}, {"banka_kodu": "B04", "banka_adi": "Defne Bank", "urun_turu": "KREDI_TAKSIT_DIS", "urun_sayisi": 93, "musteri_sayisi": 93, "aylik_tl": 703900.0, "tl_payi": 15.21}, {"banka_kodu": "B05", "banka_adi": "Ege Yıldız Bank", "urun_turu": "KART_BORCU_DIS", "urun_sayisi": 50, "musteri_sayisi": 50, "aylik_tl": 556544.74, "tl_payi": 12.03}, {"banka_kodu": "B03", "banka_adi": "Liman Bank", "urun_turu": "KART_BORCU_DIS", "urun_sayisi": 43, "musteri_sayisi": 43, "aylik_tl": 507587.82, "tl_payi": 10.97}, {"banka_kodu": "B01", "banka_adi": "Pusula Bank", "urun_turu": "KART_BORCU_DIS", "urun_sayisi": 43, "musteri_sayisi": 43, "aylik_tl": 479464.49, "tl_payi": 10.36}, {"banka_kodu": "B03", "banka_adi": "Liman Bank", "urun_turu": "KREDI_TAKSIT_DIS", "urun_sayisi": 42, "musteri_sayisi": 42, "aylik_tl": 331500.0, "tl_payi": 7.16}], "g3_grup": [{"ana_banka_grubu": "g2 disi", "musteri_sayisi": 294, "rakip_urunlu": 1, "rakip_orani": 0.34, "rakip_kartli": 0, "rakip_kredili": 1, "aylik_tl": 5700.0}, {"ana_banka_grubu": "ikincil", "musteri_sayisi": 593, "rakip_urunlu": 181, "rakip_orani": 30.52, "rakip_kartli": 144, "rakip_kredili": 51, "aylik_tl": 1996889.59}, {"ana_banka_grubu": "pasif", "musteri_sayisi": 617, "rakip_urunlu": 145, "rakip_orani": 23.5, "rakip_kartli": 101, "rakip_kredili": 51, "aylik_tl": 1513955.27}, {"ana_banka_grubu": "ana", "musteri_sayisi": 384, "rakip_urunlu": 97, "rakip_orani": 25.26, "rakip_kartli": 74, "rakip_kredili": 32, "aylik_tl": 1110476.22}], "g4_pay": [{"yas_grubu": "36-50", "kategori_kodu": "SEYAHAT", "pay": 8.6}, {"yas_grubu": "36-50", "kategori_kodu": "ELEKTRONIK", "pay": 6.3}, {"yas_grubu": "51+", "kategori_kodu": "SEYAHAT", "pay": 7.4}, {"yas_grubu": "26-35", "kategori_kodu": "GIYIM", "pay": 7.8}, {"yas_grubu": "51+", "kategori_kodu": "ETICARET", "pay": 6.5}, {"yas_grubu": "36-50", "kategori_kodu": "AKARYAKIT", "pay": 26.0}, {"yas_grubu": "36-50", "kategori_kodu": "SAGLIK", "pay": 2.7}, {"yas_grubu": "36-50", "kategori_kodu": "EGITIM", "pay": 4.0}, {"yas_grubu": "36-50", "kategori_kodu": "MARKET", "pay": 26.9}, {"yas_grubu": "26-35", "kategori_kodu": "SEYAHAT", "pay": 12.8}, {"yas_grubu": "18-25", "kategori_kodu": "AKARYAKIT", "pay": 7.8}, {"yas_grubu": "51+", "kategori_kodu": "AKARYAKIT", "pay": 22.8}, {"yas_grubu": "26-35", "kategori_kodu": "RESTORAN", "pay": 14.5}, {"yas_grubu": "18-25", "kategori_kodu": "RESTORAN", "pay": 16.7}, {"yas_grubu": "18-25", "kategori_kodu": "ELEKTRONIK", "pay": 8.1}, {"yas_grubu": "26-35", "kategori_kodu": "EGITIM", "pay": 1.7}, {"yas_grubu": "18-25", "kategori_kodu": "EGITIM", "pay": 3.3}, {"yas_grubu": "36-50", "kategori_kodu": "ETICARET", "pay": 11.8}, {"yas_grubu": "26-35", "kategori_kodu": "ETICARET", "pay": 19.7}, {"yas_grubu": "51+", "kategori_kodu": "SAGLIK", "pay": 7.2}, {"yas_grubu": "51+", "kategori_kodu": "MARKET", "pay": 40.0}, {"yas_grubu": "18-25", "kategori_kodu": "GIYIM", "pay": 11.8}, {"yas_grubu": "18-25", "kategori_kodu": "MARKET", "pay": 15.3}, {"yas_grubu": "36-50", "kategori_kodu": "RESTORAN", "pay": 7.6}, {"yas_grubu": "26-35", "kategori_kodu": "AKARYAKIT", "pay": 18.0}, {"yas_grubu": "26-35", "kategori_kodu": "ELEKTRONIK", "pay": 5.6}, {"yas_grubu": "26-35", "kategori_kodu": "SAGLIK", "pay": 1.7}, {"yas_grubu": "26-35", "kategori_kodu": "MARKET", "pay": 18.2}, {"yas_grubu": "51+", "kategori_kodu": "RESTORAN", "pay": 6.8}, {"yas_grubu": "18-25", "kategori_kodu": "ETICARET", "pay": 29.1}, {"yas_grubu": "51+", "kategori_kodu": "ELEKTRONIK", "pay": 4.3}, {"yas_grubu": "18-25", "kategori_kodu": "SEYAHAT", "pay": 7.2}, {"yas_grubu": "51+", "kategori_kodu": "EGITIM", "pay": 1.0}, {"yas_grubu": "18-25", "kategori_kodu": "SAGLIK", "pay": 1.0}, {"yas_grubu": "51+", "kategori_kodu": "GIYIM", "pay": 4.4}, {"yas_grubu": "36-50", "kategori_kodu": "GIYIM", "pay": 6.0}], "g4_seyahat": [{"ay": "2025-01-01", "yas_grubu": "18-25", "pay_yuzde": 5.75}, {"ay": "2025-01-01", "yas_grubu": "26-35", "pay_yuzde": 5.59}, {"ay": "2025-01-01", "yas_grubu": "36-50", "pay_yuzde": 1.38}, {"ay": "2025-02-01", "yas_grubu": "26-35", "pay_yuzde": 16.42}, {"ay": "2025-02-01", "yas_grubu": "36-50", "pay_yuzde": 4.89}, {"ay": "2025-02-01", "yas_grubu": "51+", "pay_yuzde": 2.5}, {"ay": "2025-03-01", "yas_grubu": "18-25", "pay_yuzde": 5.82}, {"ay": "2025-03-01", "yas_grubu": "26-35", "pay_yuzde": 7.28}, {"ay": "2025-03-01", "yas_grubu": "36-50", "pay_yuzde": 4.35}, {"ay": "2025-03-01", "yas_grubu": "51+", "pay_yuzde": 2.5}, {"ay": "2025-04-01", "yas_grubu": "18-25", "pay_yuzde": 16.82}, {"ay": "2025-04-01", "yas_grubu": "26-35", "pay_yuzde": 7.6}, {"ay": "2025-04-01", "yas_grubu": "36-50", "pay_yuzde": 6.11}, {"ay": "2025-04-01", "yas_grubu": "51+", "pay_yuzde": 6.71}, {"ay": "2025-05-01", "yas_grubu": "18-25", "pay_yuzde": 5.03}, {"ay": "2025-05-01", "yas_grubu": "26-35", "pay_yuzde": 14.57}, {"ay": "2025-05-01", "yas_grubu": "36-50", "pay_yuzde": 6.4}, {"ay": "2025-05-01", "yas_grubu": "51+", "pay_yuzde": 7.85}, {"ay": "2025-06-01", "yas_grubu": "18-25", "pay_yuzde": 11.59}, {"ay": "2025-06-01", "yas_grubu": "26-35", "pay_yuzde": 17.65}, {"ay": "2025-06-01", "yas_grubu": "36-50", "pay_yuzde": 13.7}, {"ay": "2025-06-01", "yas_grubu": "51+", "pay_yuzde": 11.71}, {"ay": "2025-07-01", "yas_grubu": "18-25", "pay_yuzde": 13.13}, {"ay": "2025-07-01", "yas_grubu": "26-35", "pay_yuzde": 25.17}, {"ay": "2025-07-01", "yas_grubu": "36-50", "pay_yuzde": 19.39}, {"ay": "2025-07-01", "yas_grubu": "51+", "pay_yuzde": 11.68}, {"ay": "2025-08-01", "yas_grubu": "18-25", "pay_yuzde": 11.61}, {"ay": "2025-08-01", "yas_grubu": "26-35", "pay_yuzde": 21.71}, {"ay": "2025-08-01", "yas_grubu": "36-50", "pay_yuzde": 16.01}, {"ay": "2025-08-01", "yas_grubu": "51+", "pay_yuzde": 9.08}, {"ay": "2025-09-01", "yas_grubu": "18-25", "pay_yuzde": 2.28}, {"ay": "2025-09-01", "yas_grubu": "26-35", "pay_yuzde": 10.37}, {"ay": "2025-09-01", "yas_grubu": "36-50", "pay_yuzde": 5.19}, {"ay": "2025-09-01", "yas_grubu": "51+", "pay_yuzde": 8.3}, {"ay": "2025-10-01", "yas_grubu": "18-25", "pay_yuzde": 4.65}, {"ay": "2025-10-01", "yas_grubu": "26-35", "pay_yuzde": 14.45}, {"ay": "2025-10-01", "yas_grubu": "36-50", "pay_yuzde": 6.06}, {"ay": "2025-10-01", "yas_grubu": "51+", "pay_yuzde": 5.5}, {"ay": "2025-11-01", "yas_grubu": "18-25", "pay_yuzde": 4.39}, {"ay": "2025-11-01", "yas_grubu": "26-35", "pay_yuzde": 9.96}, {"ay": "2025-11-01", "yas_grubu": "36-50", "pay_yuzde": 4.79}, {"ay": "2025-11-01", "yas_grubu": "51+", "pay_yuzde": 5.42}, {"ay": "2025-12-01", "yas_grubu": "18-25", "pay_yuzde": 7.19}, {"ay": "2025-12-01", "yas_grubu": "26-35", "pay_yuzde": 6.76}, {"ay": "2025-12-01", "yas_grubu": "36-50", "pay_yuzde": 8.89}, {"ay": "2025-12-01", "yas_grubu": "51+", "pay_yuzde": 9.41}, {"ay": "2026-01-01", "yas_grubu": "18-25", "pay_yuzde": 2.67}, {"ay": "2026-01-01", "yas_grubu": "26-35", "pay_yuzde": 5.34}, {"ay": "2026-01-01", "yas_grubu": "36-50", "pay_yuzde": 3.3}, {"ay": "2026-01-01", "yas_grubu": "51+", "pay_yuzde": 4.77}, {"ay": "2026-02-01", "yas_grubu": "18-25", "pay_yuzde": 3.07}, {"ay": "2026-02-01", "yas_grubu": "26-35", "pay_yuzde": 10.33}, {"ay": "2026-02-01", "yas_grubu": "36-50", "pay_yuzde": 3.94}, {"ay": "2026-02-01", "yas_grubu": "51+", "pay_yuzde": 3.23}, {"ay": "2026-03-01", "yas_grubu": "18-25", "pay_yuzde": 3.36}, {"ay": "2026-03-01", "yas_grubu": "26-35", "pay_yuzde": 6.36}, {"ay": "2026-03-01", "yas_grubu": "36-50", "pay_yuzde": 7.66}, {"ay": "2026-03-01", "yas_grubu": "51+", "pay_yuzde": 5.3}, {"ay": "2026-04-01", "yas_grubu": "18-25", "pay_yuzde": 3.74}, {"ay": "2026-04-01", "yas_grubu": "26-35", "pay_yuzde": 9.56}, {"ay": "2026-04-01", "yas_grubu": "36-50", "pay_yuzde": 5.37}, {"ay": "2026-04-01", "yas_grubu": "51+", "pay_yuzde": 5.24}, {"ay": "2026-05-01", "yas_grubu": "18-25", "pay_yuzde": 2.31}, {"ay": "2026-05-01", "yas_grubu": "26-35", "pay_yuzde": 7.95}, {"ay": "2026-05-01", "yas_grubu": "36-50", "pay_yuzde": 8.64}, {"ay": "2026-05-01", "yas_grubu": "51+", "pay_yuzde": 4.61}, {"ay": "2026-06-01", "yas_grubu": "18-25", "pay_yuzde": 11.69}, {"ay": "2026-06-01", "yas_grubu": "26-35", "pay_yuzde": 21.29}, {"ay": "2026-06-01", "yas_grubu": "36-50", "pay_yuzde": 16.53}, {"ay": "2026-06-01", "yas_grubu": "51+", "pay_yuzde": 8.84}, {"ay": "2026-07-01", "yas_grubu": "18-25", "pay_yuzde": 10.21}, {"ay": "2026-07-01", "yas_grubu": "26-35", "pay_yuzde": 21.13}, {"ay": "2026-07-01", "yas_grubu": "36-50", "pay_yuzde": 16.07}, {"ay": "2026-07-01", "yas_grubu": "51+", "pay_yuzde": 14.52}, {"ay": "2026-08-01", "yas_grubu": "18-25", "pay_yuzde": 10.13}, {"ay": "2026-08-01", "yas_grubu": "26-35", "pay_yuzde": 20.02}, {"ay": "2026-08-01", "yas_grubu": "36-50", "pay_yuzde": 14.9}, {"ay": "2026-08-01", "yas_grubu": "51+", "pay_yuzde": 13.55}, {"ay": "2026-09-01", "yas_grubu": "18-25", "pay_yuzde": 8.06}, {"ay": "2026-09-01", "yas_grubu": "26-35", "pay_yuzde": 9.1}, {"ay": "2026-09-01", "yas_grubu": "36-50", "pay_yuzde": 6.5}, {"ay": "2026-09-01", "yas_grubu": "51+", "pay_yuzde": 6.95}], "g5": [{"kampanya_id": 1, "kampanya_adi": "Market alışverişine %0,5 puan", "kategori_kodu": "MARKET", "indirim_orani": 0.5, "kampanya_gun": 31, "hedef_kisi": 42, "kontrol_kisi": 18, "net_etki_kategori": 33.7, "one_cekme_kategori": -2.83, "net_etki_toplam": 89.54, "ek_harcama": 43879.95, "ek_komisyon": 432.01, "indirim": 731.41, "net_kazanc": -299.4, "basabas_yuzde": 0.3}, {"kampanya_id": 2, "kampanya_adi": "Okula dönüş: eğitimde %1 puan", "kategori_kodu": "EGITIM", "indirim_orani": 1.0, "kampanya_gun": 30, "hedef_kisi": 143, "kontrol_kisi": 66, "net_etki_kategori": 25.8, "one_cekme_kategori": -13.73, "net_etki_toplam": -6.86, "ek_harcama": 110685.49, "ek_komisyon": 1651.39, "indirim": 2300.51, "net_kazanc": -649.12, "basabas_yuzde": 0.72}, {"kampanya_id": 3, "kampanya_adi": "Yaz tatili: seyahatte %2 puan", "kategori_kodu": "SEYAHAT", "indirim_orani": 2.0, "kampanya_gun": 62, "hedef_kisi": 97, "kontrol_kisi": 52, "net_etki_kategori": 39.69, "one_cekme_kategori": 35.23, "net_etki_toplam": 77.22, "ek_harcama": 238665.87, "ek_komisyon": 1439.11, "indirim": 8687.93, "net_kazanc": -7248.82, "basabas_yuzde": 0.33}, {"kampanya_id": 4, "kampanya_adi": "Elektronikte %5 iade", "kategori_kodu": "ELEKTRONIK", "indirim_orani": 5.0, "kampanya_gun": 21, "hedef_kisi": 194, "kontrol_kisi": 99, "net_etki_kategori": 56.19, "one_cekme_kategori": -21.12, "net_etki_toplam": 96.48, "ek_harcama": 228931.5, "ek_komisyon": 3763.01, "indirim": 18783.4, "net_kazanc": -15020.39, "basabas_yuzde": 1.0}, {"kampanya_id": 5, "kampanya_adi": "Akaryakıtta %1 puan", "kategori_kodu": "AKARYAKIT", "indirim_orani": 1.0, "kampanya_gun": 31, "hedef_kisi": 177, "kontrol_kisi": 111, "net_etki_kategori": 38.49, "one_cekme_kategori": -7.03, "net_etki_toplam": 43.75, "ek_harcama": 211215.76, "ek_komisyon": 2983.12, "indirim": 5538.4, "net_kazanc": -2555.28, "basabas_yuzde": 0.54}, {"kampanya_id": 6, "kampanya_adi": "Restoranlarda %3 puan", "kategori_kodu": "RESTORAN", "indirim_orani": 3.0, "kampanya_gun": 30, "hedef_kisi": 306, "kontrol_kisi": 116, "net_etki_kategori": 50.09, "one_cekme_kategori": 14.7, "net_etki_toplam": 53.49, "ek_harcama": 459790.97, "ek_komisyon": 6706.62, "indirim": 20251.36, "net_kazanc": -13544.74, "basabas_yuzde": 0.99}]};
+const tr = (n, d = 0) => Number(n).toLocaleString('tr-TR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const mn = n => tr(n / 1e6, 2) + ' mn TL';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// üst kartlar
+const o = D.ozet;
+const kpis = [
+  [tr(o.acik_musteri), 'açık müşteri'],
+  [tr(o.aktif_musteri), 'aktif müşteri'],
+  ['%' + tr(o.ana_banka_payi, 0), 'bizi ana banka olarak kullanan'],
+  [tr(o.sizdiran_musteri), 'maaşının yarısından fazlasını taşıyan'],
+  [mn(o.ftp_kaybi_90_gun_tl), 'son 90 günde fonlama kaybı'],
+  [tr(o.rakip_urunlu_musteri), 'rakip bankada kart ya da kredisi olan'],
+  [mn(o.rakip_aylik_tl), 'her ay rakip bankadaki ürünlere'],
+  [tr(o.kampanya_net_kazanc_tl) + ' TL', '6 kampanyanın net sonucu']
+];
+document.getElementById('kpis').innerHTML = kpis.map(k => `<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('');
+
+// yatay çubuk satırları
+const rows = (el, items, max, fmt) => {
+  document.getElementById(el).innerHTML = items.map(it => {
+    const w = Math.abs(it.v) / max * 100;
+    return `<div class="row" title="${esc(it.ad)}: ${esc(fmt(it.v))}"><div>${esc(it.ad)}</div><div class="bar"><i class="${it.v < 0 ? 'neg' : ''}" style="width:${w}%"></i></div><div class="v">${esc(fmt(it.v))}</div></div>`;
+  }).join('');
+};
+const gAd = {ana: 'Ana', ikincil: 'İkincil', pasif: 'Pasif', '90 gunu dolmamis': '90 günü dolmamış', 'g2 disi': '90 günü dolmamış'};
+const g2 = ['ana', 'ikincil', 'pasif', '90 gunu dolmamis'].map(k => D.g2.find(x => x.ana_banka_grubu === k));
+rows('g2rows', g2.map(x => ({ad: gAd[x.ana_banka_grubu], v: x.musteri_sayisi})), 700, v => tr(v) + ' kişi');
+const e = D.g2_eksik;
+rows('g2eksik', [['Otomatik talimat', e.talimat], ['Maaş başka bankaya kaçıyor', e.sizinti], ['Maaş bize yatmıyor', e.maas], ['Uygulamaya az giriyor', e.uygulama], ['Kartı az kullanıyor', e.kart]]
+  .map(r => ({ad: r[0], v: r[1]})), 1594, v => '%' + tr(v / 1594 * 100) + ' eksik');
+
+// G1 çizgi grafik
+const lineChart = (figId, series, labels, opts) => {
+  const fig = document.getElementById(figId), s = fig.querySelector('svg'), tip = fig.querySelector('.tip');
+  const draw = () => {
+    const W = s.clientWidth, H = s.clientHeight, m = {l: 40, r: 12, t: 12, b: 28};
+    const n = labels.length, max = opts.max;
+    const x = i => m.l + i * (W - m.l - m.r) / (n - 1), y = v => m.t + (1 - v / max) * (H - m.t - m.b);
+    let g = '';
+    for (let t = 0; t <= max; t += opts.step) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--line)"/><text x="${m.l - 6}" y="${y(t) + 4}" text-anchor="end" font-size="12" style="fill:var(--soft)">%${t}</text>`;
+    const every = W < 520 ? 6 : 3;
+    labels.forEach((l, i) => { if (i % every === 0) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" style="fill:var(--soft)">${esc(l)}</text>`; });
+    series.forEach(se => {
+      g += `<polyline fill="none" style="stroke:var(${se.c})" stroke-width="2" stroke-linejoin="round" points="${se.d.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>`;
+    });
+    g += `<line class="cross" y1="${m.t}" y2="${H - m.b}" style="stroke:var(--soft)" stroke-dasharray="3 3" visibility="hidden"/>`;
+    g += `<rect x="${m.l}" y="${m.t}" width="${W - m.l - m.r}" height="${H - m.t - m.b}" fill="transparent"/>`;
+    s.innerHTML = g;
+    const cross = s.querySelector('.cross');
+    s.querySelector('rect').onmousemove = ev => {
+      const r = s.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round((ev.clientX - r.left - m.l) / ((W - m.l - m.r) / (n - 1)))));
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+      tip.style.display = 'block';
+      tip.innerHTML = `<b>${esc(opts.full[i])}</b><br>` + series.map(se => `${esc(se.ad)}: %${tr(se.d[i], 1)}`).join('<br>') + (opts.extra ? '<br>' + esc(opts.extra(i)) : '');
+      const left = Math.min(x(i) + 12, W - tip.offsetWidth);
+      tip.style.left = left + 'px'; tip.style.top = '8px';
+    };
+    s.querySelector('rect').onmouseleave = () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); };
+  };
+  const ro = new ResizeObserver(draw); ro.observe(s);
+};
+const aylar = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const ayEt = a => aylar[+a.slice(5, 7) - 1] + ' ' + a.slice(2, 4);
+const ayUzun = a => aylar[+a.slice(5, 7) - 1] + ' ' + a.slice(0, 4);
+const t1 = D.g1_trend;
+lineChart('g1fig', [
+  {ad: 'Sızdıran müşteri', c: '--blue', d: t1.map(r => r.kisi_orani)},
+  {ad: 'Tutar oranı', c: '--red', d: t1.map(r => r.tutar_orani)}
+], t1.map(r => ayEt(r.ay)), {max: 40, step: 10, full: t1.map(r => ayUzun(r.ay)), extra: i => tr(t1[i].maasli_musteri) + ' maaşlı müşteri'});
+
+// G1 fotoğraf tablosu
+const sAd = {'yok': 'Sızıntı yok', '%1-49': '%1-49', '%50+': '%50 ve üstü'};
+const f = D.g1_foto.slice().sort((a, b) => b.ftp_kaybi_tl - a.ftp_kaybi_tl || b.musteri_sayisi - a.musteri_sayisi);
+document.getElementById('g1tab').innerHTML = '<tr><th>Sızıntı</th><th>Grup</th><th>Müşteri</th><th>Maaşın giden kısmı</th><th>FTP kaybı (90 gün)</th><th>Kaybın payı</th></tr>' +
+  f.map(r => `<tr class="${r.sizinti_grubu === '%50+' && r.ana_banka_grubu === 'ikincil' ? 'hl' : ''}"><td>${esc(sAd[r.sizinti_grubu])}</td><td style="text-align:left">${esc(gAd[r.ana_banka_grubu])}</td><td>${tr(r.musteri_sayisi)}</td><td>%${tr(r.tutar_orani, 1)}</td><td>${tr(r.ftp_kaybi_tl)} TL</td><td>%${tr(r.ftp_payi, 1)}</td></tr>`).join('');
+
+// G3 banka çubukları
+const uAd = {KART_BORCU_DIS: 'kart', KREDI_TAKSIT_DIS: 'kredi'};
+rows('g3rows', D.g3_banka.map(b => ({ad: b.banka_adi.replace(' Bank', '') + ' · ' + uAd[b.urun_turu], v: b.aylik_tl, p: b.tl_payi})), 2100000, v => mn(v));
+const g3 = ['ana', 'ikincil', 'pasif', 'g2 disi'].map(k => D.g3_grup.find(x => x.ana_banka_grubu === k));
+document.getElementById('g3tab').innerHTML = '<tr><th>Grup</th><th>Müşteri</th><th>Rakip ürünü olan</th><th>Oran</th><th>Rakip kartı</th><th>Rakip kredisi</th><th>Aylık ödeme</th></tr>' +
+  g3.map(r => `<tr class="${r.ana_banka_grubu === 'ikincil' ? 'hl' : ''}"><td>${esc(gAd[r.ana_banka_grubu])}</td><td>${tr(r.musteri_sayisi)}</td><td>${tr(r.rakip_urunlu)}</td><td>%${tr(r.rakip_orani, 1)}</td><td>${tr(r.rakip_kartli)}</td><td>${tr(r.rakip_kredili)}</td><td>${mn(r.aylik_tl)}</td></tr>`).join('');
+
+// G4 ısı haritası
+const yaslar = ['18-25', '26-35', '36-50', '51+'];
+const kAd = {MARKET: 'Market', ETICARET: 'E-ticaret', AKARYAKIT: 'Akaryakıt', RESTORAN: 'Restoran', SEYAHAT: 'Seyahat', GIYIM: 'Giyim', ELEKTRONIK: 'Elektronik', EGITIM: 'Eğitim', SAGLIK: 'Sağlık'};
+const pay = (y, k) => (D.g4_pay.find(p => p.yas_grubu === y && p.kategori_kodu === k) || {pay: 0}).pay;
+const kats = Object.keys(kAd).sort((a, b) => yaslar.reduce((s, y) => s + pay(y, b), 0) - yaslar.reduce((s, y) => s + pay(y, a), 0));
+const ramp = ['#eaf3fe', '#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+const hc = v => ramp[Math.min(ramp.length - 1, Math.floor(v / 5))];
+document.getElementById('g4heat').innerHTML = '<tr><th>Kategori</th>' + yaslar.map(y => `<th style="text-align:center">${y}</th>`).join('') + '</tr>' +
+  kats.map(k => `<tr><td>${kAd[k]}</td>` + yaslar.map(y => { const v = pay(y, k); return `<td style="background:${hc(v)};color:${v >= 20 ? '#fff' : '#10131a'}" title="${y} · ${kAd[k]}: %${tr(v, 1)}">%${tr(v, 1)}</td>`; }).join('') + '</tr>').join('');
+
+// G4 seyahat çizgileri
+const sy = D.g4_seyahat, sAylar = [...new Set(sy.map(r => r.ay))];
+const renk = ['--y1', '--y2', '--y3', '--y4'];
+document.documentElement.style.setProperty('--y1', '#257de0');
+document.documentElement.style.setProperty('--y2', '#f47230');
+document.documentElement.style.setProperty('--y3', '#00b894');
+document.documentElement.style.setProperty('--y4', '#6a4ce2');
+document.getElementById('g4leg').innerHTML = yaslar.map((y, i) => `<span><i style="background:var(${renk[i]})"></i>${y}</span>`).join('');
+lineChart('g4fig', yaslar.map((y, i) => ({ad: y, c: renk[i], d: sAylar.map(a => (sy.find(r => r.ay === a && r.yas_grubu === y) || {pay_yuzde: 0}).pay_yuzde)})),
+  sAylar.map(ayEt), {max: 25, step: 5, full: sAylar.map(ayUzun)});
+
+// G5 net kazanç ve oranlar
+const g5 = D.g5;
+const kmpAd = {1: 'Market %0,5', 2: 'Eğitim %1', 3: 'Seyahat %2', 4: 'Elektronik %5', 5: 'Akaryakıt %1', 6: 'Restoran %3'};
+rows('g5rows', g5.map(k => ({ad: kmpAd[k.kampanya_id], v: k.net_kazanc})), 16000, v => tr(v) + ' TL');
+document.getElementById('g5dots').innerHTML = g5.map(k => {
+  const mx = 5.5, a = k.indirim_orani / mx * 100, b = Math.max(0, k.basabas_yuzde) / mx * 100;
+  return `<div class="row" title="${esc(kmpAd[k.kampanya_id])}: indirim %${tr(k.indirim_orani, 2)}, başabaş %${tr(k.basabas_yuzde, 2)}"><div>${esc(kmpAd[k.kampanya_id])}</div><div class="bar"><b style="left:${b}%;background:var(--blue)"></b><b style="left:${a}%;background:var(--red)"></b></div><div class="v">%${tr(k.indirim_orani, 1)} / %${tr(k.basabas_yuzde, 2)}</div></div>`;
+}).join('');
+}
+</script>
+</body>
+</html>
